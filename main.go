@@ -7,8 +7,10 @@ import (
 
 	"voice-link/domain/model"
 	"voice-link/infrastructure/persistence"
+	wsInfra "voice-link/infrastructure/websocket"
 	"voice-link/interface/handler/auth"
 	"voice-link/interface/handler/user"
+	wsHandler "voice-link/interface/handler/websocket"
 	"voice-link/interface/router"
 	"voice-link/usecase"
 
@@ -48,11 +50,19 @@ func main() {
 	authHandler := auth.NewAuthHandler(userUseCase)
 	userHandler := user.NewUserHandler(userUseCase)
 
+	// WebSocket HubとUseCaseの初期化
+	wsHub := wsInfra.NewHub()
+	go wsHub.Run()
+	wsUseCase := usecase.NewWebSocketUseCase(wsHub)
+
+	// WebSocketハンドラーの初期化
+	wsHandler := wsHandler.NewWebSocketHandler(wsUseCase)
+
 	// Echoのインスタンスを作成
 	e := echo.New()
 
 	// ルーティングの設定
-	r := router.NewRouter(e, authHandler, userHandler)
+	r := router.NewRouter(e, authHandler, userHandler, wsHandler)
 	r.Setup()
 
 	// サーバーの起動

@@ -21,9 +21,12 @@
 ```
 voice_link_backend/
 ├── domain/                    # ドメイン層
-│   └── model/user.go         # ユーザーモデル
+│   └── model/                # ドメインモデル
+│       ├── user.go           # ユーザーモデル
+│       └── websocket.go      # WebSocketインターフェース
 ├── infrastructure/            # インフラストラクチャ層
-│   └── persistence/          # データベース操作
+│   ├── persistence/          # データベース操作
+│   └── websocket/            # WebSocket実装
 ├── interface/                 # インターフェース層
 │   ├── handler/              # HTTPハンドラー
 │   ├── middleware/           # ミドルウェア
@@ -31,8 +34,11 @@ voice_link_backend/
 ├── usecase/                  # ユースケース層
 ├── main.go                   # エントリーポイント
 ├── openapi.yml               # API仕様書
+├── ARCHITECTURE.md           # アーキテクチャルール
 └── docker-compose.yml        # Docker設定
 ```
+
+詳細なアーキテクチャルールについては、[ARCHITECTURE.md](./ARCHITECTURE.md)を参照してください。
 
 
 ## セットアップ

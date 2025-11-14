@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Link - WebSocket Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #e53e3e;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 101, 101, 0.4);
+        }
+
+        .btn-secondary {
+            background: #718096;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4a5568;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .status.connected {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 2px solid #48bb78;
+        }
+
+        .status.disconnected {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 2px solid #f56565;
+        }
+
+        .status.connecting {
+            background: #feebc8;
+            color: #7c2d12;
+            border: 2px solid #ed8936;
+        }
+
+        .messages {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            word-wrap: break-word;
+        }
+
+        .message.sent {
+            background: #bee3f8;
+            color: #2c5282;
+            text-align: right;
+        }
+
+        .message.received {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .message.system {
+            background: #fed7d7;
+            color: #742a2a;
+            font-style: italic;
+        }
+
+        .message-time {
+            font-size: 0.8em;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .input-message {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-message input {
+            flex: 1;
+        }
+
+        .input-message button {
+            flex: 0 0 auto;
+            min-width: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔊 Voice Link WebSocket Test</h1>
+        <p class="subtitle">リアルタイム通信のテストページ</p>
+
+        <div class="section">
+            <div class="section-title">認証</div>
+            <div class="input-group">
+                <label for="email">メールアドレス</label>
+                <input type="text" id="email" placeholder="test@example.com" value="test@example.com">
+            </div>
+            <div class="input-group">
+                <label for="password">パスワード</label>
+                <input type="password" id="password" placeholder="password" value="password123">
+            </div>
+            <div class="button-group">
+                <button class="btn-primary" onclick="login()">ログイン</button>
+                <button class="btn-secondary" onclick="register()">登録</button>
+            </div>
+            <div id="token-display" style="margin-top: 10px; padding: 10px; background: #f7fafc; border-radius: 8px; font-size: 0.9em; word-break: break-all; display: none;">
+                <strong>トークン:</strong> <span id="token"></span>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">WebSocket接続</div>
+            <div id="status" class="status disconnected">接続されていません</div>
+            <div class="button-group">
+                <button class="btn-success" id="connect-btn" onclick="connectWebSocket()" disabled>接続</button>
+                <button class="btn-danger" id="disconnect-btn" onclick="disconnectWebSocket()" disabled>切断</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">メッセージ</div>
+            <div id="messages" class="messages"></div>
+            <div class="input-message">
+                <input type="text" id="message-input" placeholder="メッセージを入力..." disabled>
+                <button class="btn-primary" id="send-btn" onclick="sendMessage()" disabled>送信</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = '';
+        let ws = null;
+        const API_BASE = 'http://localhost:8080/api/v1';
+        const WS_BASE = 'ws://localhost:8080/api/v1';
+
+        // ログイン
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password }),
+                });
+
+                const data = await response.json();
+                if (response.ok && data.token) {
+                    token = data.token;
+                    document.getElementById('token').textContent = token;
+                    document.getElementById('token-display').style.display = 'block';
+                    document.getElementById('connect-btn').disabled = false;
+                    addMessage('システム', 'ログイン成功しました', 'system');
+                } else {
+                    addMessage('システム', 'ログイン失敗: ' + (data.error || '不明なエラー'), 'system');
+                }
+            } catch (error) {
+                addMessage('システム', 'エラー: ' + error.message, 'system');
+            }
+        }
+
+        // ユーザー登録
+        async function register() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const name = email.split('@')[0];
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ name, email, password }),
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    addMessage('システム', 'ユーザー登録成功しました。ログインしてください。', 'system');
+                } else {
+                    addMessage('システム', '登録失敗: ' + (data.error || '不明なエラー'), 'system');
+                }
+            } catch (error) {
+                addMessage('システム', 'エラー: ' + error.message, 'system');
+            }
+        }
+
+        // WebSocket接続
+        function connectWebSocket() {
+            if (!token) {
+                addMessage('システム', '先にログインしてください', 'system');
+                return;
+            }
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                addMessage('システム', '既に接続されています', 'system');
+                return;
+            }
+
+            const wsUrl = `${WS_BASE}/ws?token=${token}`;
+            console.log('Connecting to:', wsUrl);
+            addMessage('システム', `接続を試みています: ${wsUrl}`, 'system');
+            ws = new WebSocket(wsUrl);
+
+            updateStatus('connecting', '接続中...');
+
+            ws.onopen = function() {
+                updateStatus('connected', '接続されました');
+                document.getElementById('connect-btn').disabled = true;
+                document.getElementById('disconnect-btn').disabled = false;
+                document.getElementById('message-input').disabled = false;
+                document.getElementById('send-btn').disabled = false;
+                addMessage('システム', 'WebSocket接続が確立されました', 'system');
+            };
+
+            ws.onmessage = function(event) {
+                addMessage('サーバー', event.data, 'received');
+            };
+
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+                addMessage('システム', 'エラーが発生しました。ブラウザのコンソールを確認してください。', 'system');
+            };
+
+            ws.onclose = function(event) {
+                updateStatus('disconnected', '接続が切断されました');
+                document.getElementById('connect-btn').disabled = false;
+                document.getElementById('disconnect-btn').disabled = true;
+                document.getElementById('message-input').disabled = true;
+                document.getElementById('send-btn').disabled = true;
+
+                let closeMessage = 'WebSocket接続が切断されました';
+                if (event.code !== 1000) {
+                    closeMessage += ` (コード: ${event.code}, 理由: ${event.reason || '不明'})`;
+                }
+                addMessage('システム', closeMessage, 'system');
+            };
+        }
+
+        // WebSocket切断
+        function disconnectWebSocket() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        // メッセージ送信
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+
+            if (!message || !ws || ws.readyState !== WebSocket.OPEN) {
+                return;
+            }
+
+            ws.send(message);
+            addMessage('あなた', message, 'sent');
+            input.value = '';
+        }
+
+        // Enterキーで送信
+        document.getElementById('message-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // ステータス更新
+        function updateStatus(status, text) {
+            const statusEl = document.getElementById('status');
+            statusEl.className = 'status ' + status;
+            statusEl.textContent = text;
+        }
+
+        // メッセージ追加
+        function addMessage(sender, message, type) {
+            const messagesEl = document.getElementById('messages');
+            const messageEl = document.createElement('div');
+            messageEl.className = 'message ' + type;
+
+            const time = new Date().toLocaleTimeString('ja-JP');
+            messageEl.innerHTML = `
+                <div><strong>${sender}:</strong> ${escapeHtml(message)}</div>
+                <div class="message-time">${time}</div>
+            `;
+
+            messagesEl.appendChild(messageEl);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        // HTMLエスケープ
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
+

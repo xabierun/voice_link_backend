@@ -3,6 +3,7 @@ package router
 import (
 	"voice-link/interface/handler/auth"
 	"voice-link/interface/handler/user"
+	"voice-link/interface/handler/websocket"
 	authMiddleware "voice-link/interface/middleware"
 
 	"github.com/labstack/echo/v4"
@@ -10,16 +11,18 @@ import (
 )
 
 type Router struct {
-	echo        *echo.Echo
-	authHandler *auth.AuthHandler
-	userHandler *user.UserHandler
+	echo            *echo.Echo
+	authHandler     *auth.AuthHandler
+	userHandler     *user.UserHandler
+	websocketHandler *websocket.WebSocketHandler
 }
 
-func NewRouter(e *echo.Echo, authHandler *auth.AuthHandler, userHandler *user.UserHandler) *Router {
+func NewRouter(e *echo.Echo, authHandler *auth.AuthHandler, userHandler *user.UserHandler, websocketHandler *websocket.WebSocketHandler) *Router {
 	return &Router{
-		echo:        e,
-		authHandler: authHandler,
-		userHandler: userHandler,
+		echo:            e,
+		authHandler:     authHandler,
+		userHandler:     userHandler,
+		websocketHandler: websocketHandler,
 	}
 }
 
@@ -28,6 +31,10 @@ func (r *Router) Setup() {
 	r.echo.Use(echoMiddleware.Logger())
 	r.echo.Use(echoMiddleware.Recover())
 	r.echo.Use(echoMiddleware.CORS())
+
+	// 静的ファイルの配信
+	r.echo.Static("/", "public")
+	r.echo.File("/", "public/index.html")
 
 	// APIバージョン1のグループ
 	v1 := r.echo.Group("/api/v1")
@@ -74,4 +81,7 @@ func (r *Router) setupProtectedRoutes(api *echo.Group) {
 		users.PUT("/:id", r.userHandler.UpdateUser)
 		users.DELETE("/:id", r.userHandler.DeleteUser)
 	}
+
+	// WebSocket接続（認証が必要）
+	api.GET("/ws", r.websocketHandler.HandleWebSocket)
 }
